@@ -13,6 +13,7 @@ const read = (path: string) => readFileSync(root(path), "utf8");
 const extraScripts: string[] = JSON.parse(
   read("plugin.config.json"),
 ).extraScripts;
+const manifest = JSON.parse(read("src/manifest.json"));
 const built = (script: string) => "./" + script.replace(/\.ts$/, ".js");
 
 test("every extra script in plugin.config.json exists in src", () => {
@@ -58,4 +59,28 @@ test("package.json and manifest.json agree on the version", () => {
     JSON.parse(read("package.json")).version,
     JSON.parse(read("src/manifest.json")).version,
   );
+});
+
+// The manifest is not validated by the build, so a typo here silently turns
+// the plugin desktop-only.
+test("the manifest publishes the plugin for desktop and mobile", () => {
+  assert.deepEqual([...manifest.platforms].sort(), ["desktop", "mobile"]);
+});
+
+test("platforms only lists platforms Joplin knows, without repeats", () => {
+  assert.ok(Array.isArray(manifest.platforms));
+  for (const platform of manifest.platforms) {
+    assert.ok(["desktop", "mobile"].includes(platform), platform);
+  }
+  assert.equal(new Set(manifest.platforms).size, manifest.platforms.length);
+});
+
+// Without app_min_version_mobile the mobile app uses app_min_version; plugins
+// were only supported on mobile from Joplin 3.0.
+test("the mobile minimum is a version that supports plugins", () => {
+  const mobileMin = manifest.app_min_version_mobile ?? manifest.app_min_version;
+  assert.ok(Number(String(mobileMin).split(".")[0]) >= 3, mobileMin);
+  if (manifest.app_min_version_mobile) {
+    assert.ok(manifest.platforms.includes("mobile"));
+  }
 });
