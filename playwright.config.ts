@@ -15,5 +15,14 @@ export default defineConfig({
     // execCommand("copy") only fires its copy event with clipboard access.
     permissions: ["clipboard-read", "clipboard-write"],
   },
-  projects: [{ name: "chromium" }],
+  projects: [
+    { name: "chromium", testIgnore: /mobile\.spec\.ts/ },
+    {
+      // Phone-width layout and touch. Emulation is not the Android/iOS webview,
+      // so this catches overflow and tap-target regressions, not API support.
+      name: "mobile",
+      testMatch: /(mobile|preview|markdownEditor)\.spec\.ts/,
+      use: { ...devices["Pixel 5"] },
+    },
+  ],
 });
